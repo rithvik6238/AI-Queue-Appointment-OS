@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  staff        Staff[]
+  services     Service[]
+  appointments Appointment[]
+  queueTickets QueueTicket[]
+}
+
+model Staff {
+  id        String   @id @default(cuid())
+  name      String
+  role      String   // e.g., "Manager", "Service Provider"
+  branchId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch       Branch        @relation(fields: [branchId], references: [id])
+  appointments Appointment[]
+}
+
+model Service {
+  id           String   @id @default(cuid())
+  name         String
+  price        Float
+  durationMins Int      @default(30) // avgServiceTime
+  branchId     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branch       Branch        @relation(fields: [branchId], references: [id])
+  appointments Appointment[]
+  queueTickets QueueTicket[]
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String   @unique
+  email     String?
+  role      String   @default("CUSTOMER") // "ADMIN", "STAFF", "CUSTOMER"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  appointments Appointment[]
+  queueTickets QueueTicket[]
+}
+
+model Appointment {
+  id         String   @id @default(cuid())
+  time       DateTime
+  status     String   @default("SCHEDULED") // SCHEDULED, COMPLETED, CANCELLED, NO_SHOW
+  customerId String
+  branchId   String
+  serviceId  String
+  staffId    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  service  Service  @relation(fields: [serviceId], references: [id])
+  staff    Staff?   @relation(fields: [staffId], references: [id])
+}
+
+model QueueTicket {
+  id         String   @id @default(cuid())
+  position   Int      // Position in queue (e.g. 1, 2, 3...)
+  status     String   @default("WAITING") // WAITING, SERVING, COMPLETED, CANCELLED
+  customerId String
+  branchId   String
+  serviceId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  branch   Branch   @relation(fields: [branchId], references: [id])
+  service  Service  @relation(fields: [serviceId], references: [id])
+}
